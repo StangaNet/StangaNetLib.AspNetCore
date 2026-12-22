@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{4908A10E-85A7-44AC-BE70-93D1379E9376}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StangaNetLib.AspNetCore", "src\StangaNetLib.AspNetCore\StangaNetLib.AspNetCore.csproj", "{809388E0-238C-4CE1-91BC-A2F2F8AACCFE}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{20BF318D-53F5-461D-ABFE-67130637966F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StangaNetLib.AspNetCore.Tests", "tests\StangaNetLib.AspNetCore.Tests\StangaNetLib.AspNetCore.Tests.csproj", "{E71D4BBA-4AE9-4AF6-98B0-DA46C92D117A}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{809388E0-238C-4CE1-91BC-A2F2F8AACCFE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{809388E0-238C-4CE1-91BC-A2F2F8AACCFE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{809388E0-238C-4CE1-91BC-A2F2F8AACCFE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{809388E0-238C-4CE1-91BC-A2F2F8AACCFE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E71D4BBA-4AE9-4AF6-98B0-DA46C92D117A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E71D4BBA-4AE9-4AF6-98B0-DA46C92D117A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E71D4BBA-4AE9-4AF6-98B0-DA46C92D117A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E71D4BBA-4AE9-4AF6-98B0-DA46C92D117A}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{809388E0-238C-4CE1-91BC-A2F2F8AACCFE} = {4908A10E-85A7-44AC-BE70-93D1379E9376}
+		{E71D4BBA-4AE9-4AF6-98B0-DA46C92D117A} = {20BF318D-53F5-461D-ABFE-67130637966F}
+	EndGlobalSection
+EndGlobal
