@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
-using StangaNetLib.AspNetCore.Errors;
 using StangaNetLib.Core.Common;
 using StangaNetLib.Observability.Correlation;
 
@@ -40,11 +39,24 @@ public static class ProblemResponse
     /// <param name="primary">The error that decides the status code, <c>code</c> and <c>detail</c>.</param>
     /// <param name="errors">All errors, listed in <c>errors</c>; defaults to <paramref name="primary"/> alone.</param>
     public static ProblemDetails Create(HttpContext context, Error primary, IReadOnlyCollection<Error>? errors = null)
+        => Create(context, ErrorStatusCodes.For(primary?.Type ?? ErrorType.Internal), primary!, errors);
+
+    /// <summary>
+    /// Builds the problem body with an explicit <paramref name="statusCode"/>, for responses whose status does not
+    /// follow from <see cref="ErrorType"/> (413 Payload Too Large, 429 Too Many Requests, 503 Service Unavailable).
+    /// </summary>
+    /// <param name="context">The current request, used for the correlation id.</param>
+    /// <param name="statusCode">HTTP status code, 400–599.</param>
+    /// <param name="primary">The error that decides <c>code</c> and <c>detail</c>.</param>
+    /// <param name="errors">All errors, listed in <c>errors</c>; defaults to <paramref name="primary"/> alone.</param>
+    public static ProblemDetails Create(HttpContext context, int statusCode, Error primary, IReadOnlyCollection<Error>? errors = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(primary);
+        ArgumentOutOfRangeException.ThrowIfLessThan(statusCode, 400);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(statusCode, 599);
 
-        var status = ErrorStatusCodes.For(primary.Type);
+        var status = statusCode;
         var list = errors is { Count: > 0 } ? errors : [primary];
         var problem = new ProblemDetails
         {
@@ -68,8 +80,18 @@ public static class ProblemResponse
     /// <param name="primary">The error that decides the status code, <c>code</c> and <c>detail</c>.</param>
     /// <param name="errors">All errors, listed in <c>errors</c>; defaults to <paramref name="primary"/> alone.</param>
     public static Task WriteAsync(HttpContext context, Error primary, IReadOnlyCollection<Error>? errors = null)
+        => WriteProblemAsync(context, Create(context, primary, errors));
+
+    /// <summary>Writes the problem response with an explicit <paramref name="statusCode"/> (see <see cref="Create(HttpContext, int, Error, IReadOnlyCollection{Error}?)"/>).</summary>
+    /// <param name="context">The current request.</param>
+    /// <param name="statusCode">HTTP status code, 400–599.</param>
+    /// <param name="primary">The error that decides <c>code</c> and <c>detail</c>.</param>
+    /// <param name="errors">All errors, listed in <c>errors</c>; defaults to <paramref name="primary"/> alone.</param>
+    public static Task WriteAsync(HttpContext context, int statusCode, Error primary, IReadOnlyCollection<Error>? errors = null)
+        => WriteProblemAsync(context, Create(context, statusCode, primary, errors));
+
+    private static Task WriteProblemAsync(HttpContext context, ProblemDetails problem)
     {
-        var problem = Create(context, primary, errors);
         context.Response.StatusCode = problem.Status!.Value;
         context.Response.ContentType = ContentType;
         return JsonSerializer.SerializeAsync(context.Response.Body, problem, JsonOptions, context.RequestAborted);
@@ -97,8 +119,17 @@ public static class ProblemResponse
         401 => "https://tools.ietf.org/html/rfc9110#section-15.5.2",
         403 => "https://tools.ietf.org/html/rfc9110#section-15.5.4",
         404 => "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+        405 => "https://tools.ietf.org/html/rfc9110#section-15.5.6",
         409 => "https://tools.ietf.org/html/rfc9110#section-15.5.10",
-        _ => "https://tools.ietf.org/html/rfc9110#section-15.6.1",
+        413 => "https://tools.ietf.org/html/rfc9110#section-15.5.14",
+        415 => "https://tools.ietf.org/html/rfc9110#section-15.5.16",
+        422 => "https://tools.ietf.org/html/rfc9110#section-15.5.21",
+        429 => "https://tools.ietf.org/html/rfc6585#section-4",
+        502 => "https://tools.ietf.org/html/rfc9110#section-15.6.3",
+        503 => "https://tools.ietf.org/html/rfc9110#section-15.6.4",
+        504 => "https://tools.ietf.org/html/rfc9110#section-15.6.5",
+        >= 500 => "https://tools.ietf.org/html/rfc9110#section-15.6.1",
+        _ => "about:blank",
     };
 
     /// <summary>An item of the <c>errors</c> member.</summary>

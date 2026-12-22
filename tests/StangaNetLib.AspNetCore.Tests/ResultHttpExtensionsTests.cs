@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using StangaNetLib.AspNetCore.Errors;
 using StangaNetLib.AspNetCore.Http;
 using StangaNetLib.Core.Common;
 using StangaNetLib.Observability.Correlation;
@@ -90,6 +89,51 @@ public sealed class ResultHttpExtensionsTests
     }
 
     [Fact]
+#pragma warning disable CS0618 // the 2.0.0 forwarder must keep working
+    public async Task ObsoleteAspNetCoreErrorDetails_ForwardsToCore()
+    {
+        var error = StangaNetLib.AspNetCore.Errors.ErrorDetails.WithDetails(
+            Error.Validation("X", "Y"), new Dictionary<string, object?> { ["n"] = 1 });
+
+        error.TryGetDetails(out var details).Should().BeTrue();
+        details!["n"].Should().Be(1);
+        var (_, body) = await ExecuteAsync(error.ToProblem());
+        body.GetProperty("details").GetProperty("n").GetInt32().Should().Be(1);
+    }
+#pragma warning restore CS0618
+
+    [Theory]
+    [InlineData(413, "Payload Too Large", "https://tools.ietf.org/html/rfc9110#section-15.5.14")]
+    [InlineData(429, "Too Many Requests", "https://tools.ietf.org/html/rfc6585#section-4")]
+    [InlineData(503, "Service Unavailable", "https://tools.ietf.org/html/rfc9110#section-15.6.4")]
+    [InlineData(418, "I'm a teapot", "about:blank")]
+    public async Task WriteAsync_WithExplicitStatus_UsesItForStatusTitleAndType(int status, string title, string type)
+    {
+        var context = NewContext();
+        var error = new Error("Upload.TooLarge", "Too large.", ErrorType.Validation);
+
+        await ProblemResponse.WriteAsync(context, status, error);
+
+        context.Response.StatusCode.Should().Be(status);
+        var body = await ReadBodyAsync(context);
+        body.GetProperty("status").GetInt32().Should().Be(status);
+        body.GetProperty("title").GetString().Should().Be(title);
+        body.GetProperty("type").GetString().Should().Be(type);
+        body.GetProperty("code").GetString().Should().Be("Upload.TooLarge");
+    }
+
+    [Theory]
+    [InlineData(200)]
+    [InlineData(399)]
+    [InlineData(600)]
+    public void Create_WithStatusOutsideErrorRange_Throws(int status)
+    {
+        var act = () => ProblemResponse.Create(NewContext(), status, Error.Validation("X", "Y"));
+
+        act.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
     public async Task Success_NonGeneric_Is204()
     {
         var (response, _) = await ExecuteAsync(Result.Success().ToHttpResult(), readBody: false);
@@ -154,6 +198,15 @@ public sealed class ResultHttpExtensionsTests
     private static async Task<(HttpResponse Response, JsonElement Body)> ExecuteAsync(
         IResult result, string? correlationId = "cid", string traceId = "trace", bool readBody = true)
     {
+        var context = NewContext(correlationId, traceId);
+
+        await result.ExecuteAsync(context);
+
+        return (context.Response, readBody ? await ReadBodyAsync(context) : default);
+    }
+
+    private static DefaultHttpContext NewContext(string? correlationId = "cid", string traceId = "trace")
+    {
         var services = new ServiceCollection().AddLogging();
         if (correlationId is not null)
             services.AddSingleton<ICorrelationIdAccessor>(new FixedCorrelation(correlationId));
@@ -163,14 +216,14 @@ public sealed class ResultHttpExtensionsTests
             TraceIdentifier = traceId,
         };
         context.Response.Body = new MemoryStream();
+        return context;
+    }
 
-        await result.ExecuteAsync(context);
-
-        if (!readBody)
-            return (context.Response, default);
+    private static async Task<JsonElement> ReadBodyAsync(HttpContext context)
+    {
         context.Response.Body.Position = 0;
         using var document = await JsonDocument.ParseAsync(context.Response.Body);
-        return (context.Response, document.RootElement.Clone());
+        return document.RootElement.Clone();
     }
 
     private sealed record Dto(string Name);

@@ -35,7 +35,7 @@ The 2.x line is an experimental environment: Semantic Versioning is respected, b
 | Namespace | Types | Purpose |
 |---|---|---|
 | `StangaNetLib.AspNetCore.Http` | `ResultHttpExtensions`, `ProblemHttpResult`, `ProblemResponse`, `ErrorStatusCodes`, `EndpointProblemMetadataExtensions` | Result → `IResult`, problem body, status mapping, OpenAPI metadata |
-| `StangaNetLib.AspNetCore.Errors` | `ErrorDetails` | Structured `details` attached to an `Error` |
+| `StangaNetLib.AspNetCore.Errors` | `ErrorDetails` (obsolete since 2.1.0) | Forwards to `StangaNetLib.Core.Common.ErrorDetails` |
 
 ## Quick Start
 
@@ -73,7 +73,7 @@ api.MapDelete("/documents/{id:guid}", async (Guid id, IDocumentService documents
 - Content type `application/problem+json`. `status`, `title`, `detail` and `correlationId` are the same members written by the Observability exception middleware, so handled and unhandled errors share one base shape.
 - `code` and `detail` come from the primary error: the `Error` of the result, or the first of `Errors` when it is empty. A failure with no usable error becomes `Internal.Unexpected` (500).
 - `correlationId` comes from `ICorrelationIdAccessor` when Observability is registered, otherwise from `HttpContext.TraceIdentifier`.
-- `details` appears only when attached with `error.WithDetails(...)`. Never put secrets or third-party personal data in it.
+- `details` appears only when attached with `error.WithDetails(...)` from `StangaNetLib.Core.Common.ErrorDetails` (Core 2.1.0), which domain and application layers can call without referencing ASP.NET Core. Never put secrets or third-party personal data in it.
 
 | `ErrorType` | Status |
 |---|---|
@@ -93,6 +93,13 @@ catch (BadHttpRequestException)
 {
     await ProblemResponse.WriteAsync(context, Error.Validation("Body", "The request body is not valid JSON."));
 }
+```
+
+When the status does not follow from `ErrorType` (413, 429, 503, ...), pass it explicitly; `title` and `type` follow the status:
+
+```csharp
+await ProblemResponse.WriteAsync(context, StatusCodes.Status429TooManyRequests,
+    new Error("Auth.RateLimited", "Too many attempts. Try again later.", ErrorType.Validation));
 ```
 
 ## OpenAPI
