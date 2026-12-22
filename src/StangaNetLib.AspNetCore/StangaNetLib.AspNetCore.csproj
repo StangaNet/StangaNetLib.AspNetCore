@@ -3,7 +3,7 @@
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <AssemblyName>StangaNetLib.AspNetCore</AssemblyName>
     <RootNamespace>StangaNetLib.AspNetCore</RootNamespace>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <Description>ASP.NET Core integration for StangaNetLib Result: map Result and Error to RFC 9457 ProblemDetails responses with stable error codes and correlation ids, plus OpenAPI metadata. Depends on StangaNetLib.Core and StangaNetLib.Observability.</Description>
     <PackageTags>aspnetcore;problemdetails;rfc9457;result;minimalapi;stanganet</PackageTags>
   </PropertyGroup>

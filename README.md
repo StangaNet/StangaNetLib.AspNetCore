@@ -1,7 +1,7 @@
 # StangaNetLib.AspNetCore
 
 [![.NET CI](https://github.com/StangaNet/StangaNetLib.AspNetCore/actions/workflows/main.yml/badge.svg)](https://github.com/StangaNet/StangaNetLib.AspNetCore/actions/workflows/main.yml)
-![NuGet](https://img.shields.io/badge/nuget-2.0.0-blue)
+![NuGet](https://img.shields.io/badge/nuget-2.1.0-blue)
 ![.NET](https://img.shields.io/badge/.NET-10.0%20%7C%2011.0-512BD4)
 
 ASP.NET Core integration for [`StangaNetLib.Core`](https://github.com/StangaNet/StangaNetLib.Core) results: turns `Result`, `Result<T>` and `Error` into HTTP responses, with failures written as **RFC 9457 problem details** that carry a stable error `code` and the request's correlation id from [`StangaNetLib.Observability`](https://github.com/StangaNet/StangaNetLib.Observability).
@@ -11,7 +11,7 @@ ASP.NET Core integration for [`StangaNetLib.Core`](https://github.com/StangaNet/
 Hosted on **GitHub Packages**:
 
 ```xml
-<PackageReference Include="StangaNetLib.AspNetCore" Version="2.0.0" />
+<PackageReference Include="StangaNetLib.AspNetCore" Version="2.1.0" />
 ```
 
 ## Supported frameworks
